@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MN82 1:12 Isuzu D-Max Setup & Testing Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #f3f4f6;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .glowing-connection {
+            stroke-dasharray: 8;
+            animation: dash 1s linear infinite;
+        }
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -16;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <header class="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-gray-800 pb-6 gap-4">
+            <div>
+                <span class="px-3 py-1 text-xs font-semibold bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/20 uppercase tracking-wider">Ready for Calibration</span>
+                <h1 class="text-3xl font-extrabold tracking-tight mt-2 text-white">MN82 1:12 Isuzu D-Max Custom Build</h1>
+                <p class="text-gray-400 mt-1">Interactive Connection Graph & G29 Bench Testing Suite</p>
+            </div>
+            <div class="flex items-center gap-4 bg-gray-900/50 p-3 rounded-xl border border-gray-800">
+                <div class="w-3 h-3 bg-emerald-500 rounded-full animate-ping"></div>
+                <div>
+                    <div class="text-sm font-semibold text-gray-200">Active Architecture</div>
+                    <div class="text-xs text-gray-400 font-mono">G29 USB ➔ Win PC ➔ WiFi ➔ ESP32 ➔ MN82</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SYSTEM ARCHITECTURE GRAPH (INTERACTIVE SVG) -->
+        <section class="bg-gray-950 rounded-2xl border border-gray-800 p-6 shadow-2xl">
+            <h2 class="text-xl font-bold mb-4 text-white flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                Physical Connection & Wireless Pairing Graph
+            </h2>
+            <p class="text-sm text-gray-400 mb-6">Interactive system layout. Click on the nodes to highlight and learn about connection rules, pin allocations, and power distribution.</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Node Information Box -->
+                <div class="lg:col-span-1 space-y-4">
+                    <div id="node-info-panel" class="bg-gray-900/80 rounded-xl border border-gray-800 p-5 h-full flex flex-col justify-between">
+                        <div>
+                            <h3 id="node-title" class="text-lg font-bold text-emerald-400">System Ready</h3>
+                            <p id="node-desc" class="text-sm text-gray-300 mt-2 leading-relaxed">Click any colored component or node inside the system map on the right to view precise wiring guides, port speeds, wireless parameters, and voltage regulations.</p>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-gray-800/60">
+                            <span class="text-xs text-gray-500 block font-mono">Node Status: STANDBY / OK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SVG Graph Panel -->
+                <div class="lg:col-span-2 bg-gray-900/30 rounded-xl border border-gray-800 p-4 flex items-center justify-center">
+                    <svg id="system-svg" viewBox="0 0 800 400" class="w-full h-auto max-w-2xl">
+                        <!-- Definitions for arrows and glow effects -->
+                        <defs>
+                            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/>
+                            </marker>
+                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="5" result="blur" />
+                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                            </filter>
+                        </defs>
+
+                        <!-- Background Connections / Lines -->
+                        <!-- G29 -> PC -->
+                        <path id="line-g29-pc" d="M 120 200 L 280 200" stroke="#4b5563" stroke-width="3" />
+                        <!-- PC -> ESP32 (Wireless) -->
+                        <path id="line-pc-esp" d="M 380 200 Q 480 140 580 200" stroke="#10b981" stroke-width="3" stroke-dasharray="6" class="glowing-connection" filter="url(#glow)"/>
+                        <!-- ESP32 -> Servo -->
+                        <path id="line-esp-servo" d="M 620 180 L 710 130" stroke="#4b5563" stroke-width="2.5" />
+                        <!-- ESP32 -> ESC -->
+                        <path id="line-esp-esc" d="M 620 220 L 710 270" stroke="#4b5563" stroke-width="2.5" />
+
+                        <!-- Interactive Node Buttons / Visual Elements -->
+                        <!-- 1. Logitech G29 -->
+                        <g class="cursor-pointer group" onclick="showNodeInfo('g29')">
+                            <rect x="20" y="140" width="100" height="120" rx="12" fill="#1f2937" stroke="#374151" stroke-width="2" class="group-hover:stroke-blue-500 transition-all duration-300" />
+                            <circle cx="70" cy="190" r="25" fill="none" stroke="#6b7280" stroke-width="4" />
+                            <rect x="55" cy="188" width="30" height="4" fill="#3b82f6" />
+                            <text x="70" y="245" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">Logitech G29</text>
+                            <text x="70" y="130" fill="#9ca3af" font-size="10" text-anchor="middle">USB INPUT</text>
+                        </g>
+
+                        <!-- 2. Windows PC (Transmitter) -->
+                        <g class="cursor-pointer group" onclick="showNodeInfo('pc')">
+                            <rect x="280" y="140" width="100" height="120" rx="12" fill="#1f2937" stroke="#374151" stroke-width="2" class="group-hover:stroke-indigo-500 transition-all duration-300" />
+                            <rect x="295" y="155" width="70" height="50" rx="4" fill="#111827" stroke="#4b5563" />
+                            <!-- Screen simulation details -->
+                            <rect x="300" y="160" width="60" height="4" fill="#10b981" />
+                            <rect x="300" y="168" width="40" height="4" fill="#3b82f6" />
+                            <rect x="325" y="215" width="10" height="15" fill="#4b5563" />
+                            <rect x="310" y="230" width="40" height="4" fill="#4b5563" />
+                            <text x="330" y="250" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">Win Laptop</text>
+                            <text x="330" y="130" fill="#9ca3af" font-size="10" text-anchor="middle">HOST COMPILER</text>
+                        </g>
+
+                        <!-- 3. ESP32 Access Point -->
+                        <g class="cursor-pointer group" onclick="showNodeInfo('esp32')">
+                            <rect x="540" y="140" width="100" height="120" rx="12" fill="#1f2937" stroke="#10b981" stroke-width="2" class="group-hover:stroke-emerald-400 transition-all duration-300" filter="url(#glow)"/>
+                            <!-- Antenna -->
+                            <path d="M 590 140 L 590 115 M 580 115 L 600 115" stroke="#d1d5db" stroke-width="2" />
+                            <!-- ESP32 Chip representation -->
+                            <rect x="560" y="165" width="60" height="45" rx="4" fill="#374151" />
+                            <circle cx="590" cy="188" r="8" fill="#10b981" class="animate-pulse" />
+                            <text x="590" y="245" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">ESP32 Chip</text>
+                            <text x="590" y="130" fill="#10b981" font-size="10" font-weight="bold" text-anchor="middle">AP HOTSPOT</text>
+                        </g>
+
+                        <!-- 4. Steering Servo -->
+                        <g class="cursor-pointer group" onclick="showNodeInfo('servo')">
+                            <circle cx="730" cy="120" r="28" fill="#1f2937" stroke="#374151" stroke-width="2" class="group-hover:stroke-orange-500 transition-all duration-300" />
+                            <path d="M 730 100 L 730 140 M 710 120 L 750 120" stroke="#f97316" stroke-width="3" />
+                            <text x="730" y="165" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">Pin 13: Servo</text>
+                        </g>
+
+                        <!-- 5. Speed Controller (ESC) -->
+                        <g class="cursor-pointer group" onclick="showNodeInfo('esc')">
+                            <rect x="690" y="240" width="80" height="60" rx="8" fill="#1f2937" stroke="#374151" stroke-width="2" class="group-hover:stroke-red-500 transition-all duration-300" />
+                            <!-- Heat sink ridges -->
+                            <line x1="705" y1="248" x2="705" y2="265" stroke="#9ca3af" stroke-width="2" />
+                            <line x1="715" y1="248" x2="715" y2="265" stroke="#9ca3af" stroke-width="2" />
+                            <line x1="725" y1="248" x2="725" y2="265" stroke="#9ca3af" stroke-width="2" />
+                            <line x1="735" y1="248" x2="735" y2="265" stroke="#9ca3af" stroke-width="2" />
+                            <line x1="745" y1="248" x2="745" y2="265" stroke="#9ca3af" stroke-width="2" />
+                            <line x1="755" y1="248" x2="755" y2="265" stroke="#9ca3af" stroke-width="2" />
+                            <text x="730" y="315" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">Pin 12: ESC</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- LIVE CODE SIMULATOR (BENCH CALIBRATOR) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- CONTROLLERS & PEDALS EMULATOR -->
+            <div class="bg-gray-950 rounded-2xl border border-gray-800 p-6 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-xl font-bold mb-1 text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                        Logitech G29 Digital Emulator
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-6">Drag the sliders to simulate wheel and pedal rotations. Observe how the Python math limits, maps, and structures the transmission variables.</p>
+                    
+                    <!-- Steering Section -->
+                    <div class="space-y-4 mb-8">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-semibold text-gray-200">G29 Physical Steering Position</span>
+                            <span id="label-steer-percent" class="text-sm font-mono text-indigo-400 font-bold">0% Center</span>
+                        </div>
+                        <input type="range" id="slider-steer" min="-450" max="450" value="0" step="5" class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                        <div class="flex justify-between text-[10px] text-gray-500 font-mono">
+                            <span>-450° (Full Left Lock)</span>
+                            <span>0° (Straight)</span>
+                            <span>+450° (Full Right Lock)</span>
+                        </div>
+                    </div>
+
+                    <!-- Accelerator & Brake Pedals -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Gas Pedal -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-gray-300">Accelerator (Gas)</span>
+                                <span id="label-gas-val" class="text-xs font-mono text-emerald-400 font-bold">0% Released</span>
+                            </div>
+                            <input type="range" id="slider-gas" min="-1" max="1" value="1" step="0.1" class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500 rotate-180">
+                            <div class="flex justify-between text-[10px] text-gray-500 font-mono">
+                                <span>100% Pressed</span>
+                                <span>Released</span>
+                            </div>
+                        </div>
+
+                        <!-- Brake Pedal -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-gray-300">Brake Pedal (Reverse)</span>
+                                <span id="label-brake-val" class="text-xs font-mono text-red-400 font-bold">0% Released</span>
+                            </div>
+                            <input type="range" id="slider-brake" min="-1" max="1" value="1" step="0.1" class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-red-500 rotate-180">
+                            <div class="flex justify-between text-[10px] text-gray-500 font-mono">
+                                <span>100% Pressed</span>
+                                <span>Released</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Scale Configuration inside App -->
+                <div class="mt-6 pt-6 border-t border-gray-800/80">
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Configure Software Steering Lock</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="changeSoftLock(180)" id="btn-lock-180" class="py-2 px-3 text-xs bg-indigo-600 text-white font-bold rounded-lg border border-indigo-500 transition-all duration-200">180° (Diorama Opt)</button>
+                        <button onclick="changeSoftLock(360)" id="btn-lock-360" class="py-2 px-3 text-xs bg-gray-900 text-gray-400 font-bold rounded-lg border border-gray-800 hover:bg-gray-800 hover:text-gray-200 transition-all duration-200">360° (Half Turn)</button>
+                        <button onclick="changeSoftLock(900)" id="btn-lock-900" class="py-2 px-3 text-xs bg-gray-900 text-gray-400 font-bold rounded-lg border border-gray-800 hover:bg-gray-800 hover:text-gray-200 transition-all duration-200">900° (Full G29)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MATH ENGINE & SIMULATED TRANSMISSION LOGGER -->
+            <div class="bg-gray-950 rounded-2xl border border-gray-800 p-6 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-xl font-bold mb-1 text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Telemetry & Scale Calculations
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-6 font-mono">Live translation math compiling inside your Windows PC terminal in real-time:</p>
+
+                    <div class="space-y-4">
+                        <!-- Scaling Equation visual -->
+                        <div class="bg-gray-900/60 rounded-xl border border-gray-800/80 p-4 space-y-3 font-mono text-sm">
+                            <div class="flex items-center justify-between text-xs text-gray-400">
+                                <span>Steering Scaling Equation:</span>
+                                <span>Scale Factor: <span id="math-scale-factor" class="text-indigo-400 font-bold">5.0</span></span>
+                            </div>
+                            <div class="bg-gray-950/80 p-3 rounded-lg text-center text-gray-200 text-xs border border-gray-900">
+                                <span class="text-gray-500">Scaled Input = </span>
+                                <span>Raw Axis × <span id="math-scale" class="text-indigo-400 font-bold">5.0</span></span>
+                                <span class="text-gray-500"> (Clamped to ±1.0)</span>
+                            </div>
+                            <div class="flex justify-between text-xs pt-1">
+                                <span class="text-gray-400">Target Steering Angle:</span>
+                                <span id="math-servo-val" class="text-orange-400 font-bold">90° (Straight)</span>
+                            </div>
+                        </div>
+
+                        <!-- Combined Output Display -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-gray-900/40 border border-gray-800/60 p-3 rounded-xl text-center">
+                                <span class="text-[10px] text-gray-500 font-mono block">FINAL ENGINE DRIVE</span>
+                                <span id="display-drive-val" class="text-2xl font-black font-mono text-emerald-400">0</span>
+                                <span id="display-drive-status" class="text-[9px] text-gray-400 block mt-1 uppercase">NEUTRAL HOLD</span>
+                            </div>
+                            <div class="bg-gray-900/40 border border-gray-800/60 p-3 rounded-xl text-center">
+                                <span class="text-[10px] text-gray-500 font-mono block">SERVO PWM PULSE</span>
+                                <span id="display-pwm-val" class="text-2xl font-black font-mono text-orange-400">1.50ms</span>
+                                <span class="text-[9px] text-gray-400 block mt-1 uppercase">Center Pulse Width</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulated Network Request Log -->
+                <div class="mt-6">
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Simulated Outbound HTTP Requests</label>
+                    <div id="request-logger" class="bg-gray-950 rounded-xl border border-gray-900 p-3 h-24 overflow-y-auto font-mono text-xs text-gray-400 space-y-1.5 scrollbar-thin scrollbar-thumb-gray-800">
+                        <div class="text-emerald-500/80">[TX CONNECT] Initializing target interface: http://192.168.4.1/</div>
+                        <div class="text-gray-500">[STANDBY] Waiting for physical G29 user interaction...</div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- BENCH TESTING MANUAL CHEATSHEET -->
+        <section class="bg-gray-950 rounded-2xl border border-gray-800 p-6">
+            <h2 class="text-xl font-bold mb-6 text-white flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                The 5-Step Bench Testing Protocol (Must Complete on Table First!)
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                
+                <div class="bg-gray-900/40 border border-gray-800/80 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-xs mb-3 font-mono">01</div>
+                        <h4 class="font-bold text-white text-sm">Chassis Setup</h4>
+                        <p class="text-xs text-gray-400 mt-1 leading-relaxed">Place the truck on a stand so all four wheels sit clear of the tabletop. Prevents runaway accidents!</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900/40 border border-gray-800/80 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-xs mb-3 font-mono">02</div>
+                        <h4 class="font-bold text-white text-sm">Power Up Board</h4>
+                        <p class="text-xs text-gray-400 mt-1 leading-relaxed">Connect your ESP32 inside the chassis to power. Make sure it's actively broadcasting "Pi-Car-Control" hotspot.</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900/40 border border-gray-800/80 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-xs mb-3 font-mono">03</div>
+                        <h4 class="font-bold text-white text-sm">Launch Python</h4>
+                        <p class="text-xs text-gray-400 mt-1 leading-relaxed">Connect your PC Wi-Fi directly to the car. Plug in the G29, and run the launcher batch command.</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900/40 border border-gray-800/80 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-xs mb-3 font-mono">04</div>
+                        <h4 class="font-bold text-white text-sm">Validate Steering</h4>
+                        <p class="text-xs text-gray-400 mt-1 leading-relaxed">Turn G29 wheel. Ensure front wheels respond with 1/4 turn, and stop smoothly at 60°/120° limits without binding.</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-900/40 border border-gray-800/80 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-xs mb-3 font-mono">05</div>
+                        <h4 class="font-bold text-white text-sm">Validate Pedals</h4>
+                        <p class="text-xs text-gray-400 mt-1 leading-relaxed">Slowly tap gas pedal. Motor should spin forward. Depress brake, motor should brake/reverse cleanly.</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+
+    <!-- SCRIPT LOGIC FOR INTERACTIONS -->
+    <script>
+        // Default calibration configurations
+        let physicalLock = 180;
+        let scaleFactor = 5.0;
+
+        // Dom Elements references
+        const sliderSteer = document.getElementById('slider-steer');
+        const sliderGas = document.getElementById('slider-gas');
+        const sliderBrake = document.getElementById('slider-brake');
+        
+        const labelSteerPercent = document.getElementById('label-steer-percent');
+        const labelGasVal = document.getElementById('label-gas-val');
+        const labelBrakeVal = document.getElementById('label-brake-val');
+
+        const mathScaleFactor = document.getElementById('math-scale-factor');
+        const mathScale = document.getElementById('math-scale');
+        const mathServoVal = document.getElementById('math-servo-val');
+        const displayDriveVal = document.getElementById('display-drive-val');
+        const displayDriveStatus = document.getElementById('display-drive-status');
+        const displayPwmVal = document.getElementById('display-pwm-val');
+        const requestLogger = document.getElementById('request-logger');
+
+        // Core system nodes dictionary
+        const nodeDict = {
+            g29: {
+                title: "Logitech G29 Input System",
+                desc: "Your physical simulator steering wheel and separated pedal block. Connected directly to your Windows Laptop via USB. Communicates analog axle values (-1.0 to 1.0) to your Pygame pipeline."
+            },
+            pc: {
+                title: "Windows Laptop Host Engine",
+                desc: "Processes analog G29 inputs using 'pygame' libraries. Applies our customized scale factor (900 / 180 = 5.0) to scale down wheel turns, then triggers ultra-fast GET commands to the ESP32 IP."
+            },
+            esp32: {
+                title: "ESP32 Receiver Node",
+                desc: "Powered directly inside the MN82 Isuzu D-Max body. Configured as an open Hotspot network named 'Pi-Car-Control' at IP '192.168.4.1'. Listens on TCP port 80 and immediately adjusts connected PWM hardware pins."
+            },
+            servo: {
+                title: "MN82 Steering Servo (Pin 13)",
+                desc: "Operates at 50Hz frequency. Receives standard RC servo signals. Straight ahead position maps to 90 degrees. Code calibration maps values from 60 degrees (hard left) up to 120 degrees (hard right) to avoid mechanical strain."
+            },
+            esc: {
+                title: "Electronic Speed Controller (Pin 12)",
+                desc: "Controls the motor. Reads speed duty signals between -255 and 255. High-speed signals direct forward propulsion, negative inputs activate proportional dynamic braking and transition to reverse."
+            }
+        };
+
+        function showNodeInfo(nodeKey) {
+            const node = nodeDict[nodeKey];
+            if (node) {
+                document.getElementById('node-title').innerText = node.title;
+                document.getElementById('node-desc').innerText = node.desc;
+            }
+        }
+
+        function changeSoftLock(degrees) {
+            physicalLock = degrees;
+            scaleFactor = (900.0 / degrees).toFixed(2);
+            
+            // Update HTML calculations labels
+            mathScaleFactor.innerText = scaleFactor;
+            mathScale.innerText = scaleFactor;
+
+            // Reset buttons styling
+            const btn180 = document.getElementById('btn-lock-180');
+            const btn360 = document.getElementById('btn-lock-360');
+            const btn900 = document.getElementById('btn-lock-900');
+
+            [btn180, btn360, btn900].forEach(btn => {
+                btn.className = "py-2 px-3 text-xs bg-gray-900 text-gray-400 font-bold rounded-lg border border-gray-800 hover:bg-gray-800 hover:text-gray-200 transition-all duration-200";
+            });
+
+            document.getElementById(`btn-lock-${degrees}`).className = "py-2 px-3 text-xs bg-indigo-600 text-white font-bold rounded-lg border border-indigo-500 transition-all duration-200";
+
+            logRequest(`[CALIBRATION] Soft Lock modified to ${degrees}°. New Scale Multiplier: ${scaleFactor}x`);
+            updateCalculations();
+        }
+
+        function logRequest(message) {
+            const line = document.createElement('div');
+            line.innerText = message;
+            requestLogger.appendChild(line);
+            requestLogger.scrollTop = requestLogger.scrollHeight;
+        }
+
+        function updateCalculations() {
+            // Steering Angle calculation
+            const rawDeg = parseInt(sliderSteer.value);
+            const rawFloat = rawDeg / 450.0; // convert to -1.0 to 1.0 G29 axis format
+            
+            // Map scaled values
+            let scaledVal = rawFloat * scaleFactor;
+            scaledVal = Math.max(-1.0, Math.min(1.0, scaledVal)); // Clamp logic
+
+            // Update user interface
+            const direction = rawDeg === 0 ? "Center" : (rawDeg < 0 ? "Left" : "Right");
+            labelSteerPercent.innerText = `${Math.abs(rawDeg)}° ${direction}`;
+
+            // Map straight to servo values
+            // range is 60 (MIN) to 120 (MAX)
+            // -1.0 raw = 120, 1.0 raw = 60
+            const servoAngle = Math.round(90 - (scaledVal * 30));
+            mathServoVal.innerText = `${servoAngle}° (${servoAngle === 90 ? 'Straight' : (servoAngle < 90 ? 'Left' : 'Right')})`;
+
+            // Map standard servo pulse width
+            // 90deg is 1.5ms pulse
+            const pulseWidth = (1.5 + (scaledVal * 0.5)).toFixed(2);
+            displayPwmVal.innerText = `${pulseWidth}ms`;
+
+            // Process Pedals mapping
+            // G29 gas pedal inverted: 1 is unpressed, -1 is pressed
+            const gasRaw = parseFloat(sliderGas.value);
+            const gasPercent = Math.round(((gasRaw - 1) / -2) * 100);
+            labelGasVal.innerText = gasPercent > 0 ? `${gasPercent}% Throttle` : "0% Released";
+
+            const brakeRaw = parseFloat(sliderBrake.value);
+            const brakePercent = Math.round(((brakeRaw - 1) / -2) * 100);
+            labelBrakeVal.innerText = brakePercent > 0 ? `${brakePercent}% Applied` : "0% Released";
+
+            // Combined drive output
+            const gasMapped = Math.round(((gasRaw - 1) / -2) * 255);
+            const brakeMapped = Math.round(((brakeRaw - 1) / -2) * 255);
+            const finalDrive = Math.max(-255, Math.min(255, gasMapped - brakeMapped));
+
+            displayDriveVal.innerText = finalDrive;
+            
+            let statusText = "NEUTRAL HOLD";
+            if (finalDrive > 10) statusText = "DRIVING FORWARD";
+            if (finalDrive < -10) statusText = "BRAKING / REVERSE";
+            displayDriveStatus.innerText = statusText;
+
+            // Trigger logging events periodically on change
+            if (window.lastLoggedServo !== servoAngle) {
+                logRequest(`GET /steer?value=${servoAngle} ➔ Servo duty updated (${servoAngle}°)`);
+                window.lastLoggedServo = servoAngle;
+            }
+            if (window.lastLoggedDrive !== finalDrive) {
+                logRequest(`GET /throttle?value=${finalDrive} ➔ ESC drive updated (${finalDrive})`);
+                window.lastLoggedDrive = finalDrive;
+            }
+        }
+
+        // Add event listeners to input sliders
+        sliderSteer.addEventListener('input', updateCalculations);
+        sliderGas.addEventListener('input', updateCalculations);
+        sliderBrake.addEventListener('input', updateCalculations);
+
+        // Initial launch calculation
+        updateCalculations();
+    </script>
+</body>
+</html>
